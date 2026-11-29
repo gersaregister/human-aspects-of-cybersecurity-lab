@@ -109,7 +109,10 @@ details[data-evidence] p,details.panel p{margin-top:8px;color:var(--muted)}
 #tf fieldset{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 input[type=checkbox],input[type=radio]{flex:none;accent-color:var(--brand);transform:scale(1.15);margin:0 2px}
 .hint{appearance:none;background:none;border:1px dashed var(--coach-b);color:var(--brand);border-radius:var(--radius);padding:4px 10px;font-weight:650;font-size:.88rem;min-height:34px}
-.hint-out{margin-top:8px;background:#fff7e0;border:1px solid #ecd9a0;border-radius:6px;padding:6px 10px}
+.hint-out{margin-top:8px;background:#fff7e0;border:1px solid #ecd9a0;border-radius:6px;padding:10px 14px;font-size:.95rem;line-height:1.5}
+.hint-out p{margin:.35em 0}.ex-h{font-weight:700;margin-top:.7em!important}.ex-h:first-child{margin-top:0!important;color:#1f6f3f}
+.key-ex{font-size:.92rem;border-left:3px solid #cfe3d6;padding:2px 0 2px 12px;margin:.2em 0 .9em}.key-ex .ex-h:first-child{color:#1f6f3f}
+.ex-list{margin:.3em 0 .5em;padding-left:1.3em}.ex-list li{margin:.35em 0}
 .queue{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:.9rem}
 .queue li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px;padding:5px 6px;border-radius:6px;color:var(--muted)}
 .queue li.done{color:var(--text)}.queue li.done::marker{content:''}.queue li.current{background:var(--coach);color:var(--text);font-weight:700}
@@ -1295,6 +1298,71 @@ whyNot.maint = {
  '9|mm5': {1:'Readiness and review tests current plans.', 2:'External monitoring watches threats.', 3:'Internal monitoring watches the network.'},
  '9|mm6': {1:'Posters don’t measure fixing flaws.', 2:'Email count isn’t a security result.', 3:'Firewall size says nothing about patching speed.'}
 };
+
+/* ---------- Extra explanations used by "Show answer" ---------- */
+/* Compliance Desk: per ticket, why each wrong issue type and each wrong law doesn't fit */
+const deskNot = [
+ {cls:{legal:'Not a legal issue: no law makes you sign the Acceptable Use Policy. It is an internal company rule.', ethical:'Not an ethical issue: nobody is being dishonest or unfair. This is routine onboarding.'},
+  law:{ethics:'Codes of ethics guide how professionals behave, but Morgan is asking you to sign the company’s own policy. The AUP is the document being enforced.', sox:'SOX is about accurate financial records at public companies. Signing an onboarding policy has nothing to do with financial reporting.', foia:'FOIA gives the public access to federal agency records. It doesn’t apply to a private company or to onboarding.'}},
+ {cls:{ethical:'Not mainly an ethical issue: what you may hand over is decided by law (ECPA) and the company’s request process, not by a personal judgment of right and wrong.'},
+  law:{foia:'FOIA lets the public request federal agency records. It doesn’t control what a private company gives to police.', cfaa:'The CFAA is about getting into computers without permission. Nobody is hacking here; someone is asking for records.', eea:'The EEA covers theft of trade secrets. Login records for a fraud case aren’t trade secrets.'}},
+ {cls:{},
+  law:{cfaa:'The CFAA could matter if someone read Lena’s email without authorization, but the question here is whether the company’s monitoring rules allow it. That is the AUP and its approval process.', foia:'FOIA applies only to records of federal agencies.', export:'Export law controls sending technology out of the country. Nothing is being exported.'}},
+ {cls:{ethical:'Not mainly an ethical issue: this is a likely crime and a security incident. There is no fairness or honesty dilemma for you to weigh.'},
+  law:{ecpa:'ECPA protects communications from interception and controls government requests. The problem here is a former employee logging in without permission.', copyright:'Copyright protects creative works. Downloading finance files without authorization is an access crime, not infringement.', foia:'FOIA covers federal agency records and has nothing to do with an intrusion.'}},
+ {cls:{ethical:'Not mainly an ethical issue: identity theft law and the rule to verify callers decide what you do, not a personal judgment.'},
+  law:{fipa:'FIPA is Florida’s breach-notification law. It applies when data the company stores is accessed without authorization, not when a customer reports that someone opened an account in her name.', sox:'SOX covers financial reporting by public companies, not a customer’s fraud claim.', eea:'The EEA protects company trade secrets, not a customer’s personal information.'}},
+ {cls:{ethical:'Not the main lens: whether Dan’s act is morally wrong is for Legal and HR to judge. What you must deal with is the possible trade-secret crime and the policy breach.'},
+  law:{copyright:'Pricing and customer lists are protected as trade secrets, not as creative works under copyright.', foia:'FOIA applies only to federal agencies.', pci:'PCI DSS protects payment card data. These files hold pricing and key accounts, not card numbers.'}},
+ {cls:{ethical:'Not an ethical issue for you to decide: it is a formal legal claim with a legal process for answering it.', policy:'Not mainly a policy issue: no internal rule decides this. The DMCA takedown process does.'},
+  law:{eea:'The EEA protects trade secrets. A photo published on a public website is not a secret.', ecpa:'ECPA covers the privacy of electronic communications, not who owns an image.', foia:'FOIA covers federal agency records.'}},
+ {cls:{},
+  law:{cfaa:'The CFAA is about getting into computers without permission. Installing cracked software is a licensing and copyright violation.', sox:'SOX covers financial reporting by public companies.', foia:'FOIA covers federal agency records.'}},
+ {cls:{policy:'Not mainly a policy issue: the conflict is between U.S. copyright law and a cultural norm in another country, which is why the answer is legal + ethical.'},
+  law:{foia:'FOIA covers federal agency records.', ecpa:'ECPA covers the privacy of communications, not software licenses.', export:'Export law controls sending technology out of the U.S. The issue here is sharing one license, not exporting anything.'}},
+ {cls:{ethical:'Not mainly an ethical issue: export and sanctions law gives a clear legal answer. No judgment call is needed.', policy:'Not mainly a policy issue: even without a company policy, U.S. export and sanctions law forbids this.'},
+  law:{copyright:'Copyright is about who owns the software. The problem is where it is going.', foia:'FOIA covers federal agency records.', gdpr:'GDPR protects personal data of people in the EU. This is about exporting encryption software to a sanctioned country.'}},
+ {cls:{ethical:'Not an ethical issue: it is a legal request that cites the wrong law.', policy:'Not mainly a policy issue: the question is which law, if any, requires a response.'},
+  law:{sox:'SOX covers financial records. It gives no one a right to request layoff emails.', ecpa:'ECPA protects communications and controls government requests. It doesn’t give the public a right to see company emails.', gdpr:'GDPR lets people in the EU see their own personal data. This request is for all internal emails, and it cites FOIA.'}},
+ {cls:{policy:'Records-retention policy matters too, but the main point is that destroying records before an audit is a crime under SOX and dishonest. That is why the answer is legal + ethical.'},
+  law:{foia:'FOIA covers federal agency records.', pci:'PCI DSS protects card data. The issue here is destroying financial records.', copyright:'Copyright protects creative works. It has nothing to do with deleting records.'}},
+ {cls:{ethical:'Not mainly an ethical issue: card-data rules and breach law decide what happens. Nobody is facing a right-vs-wrong dilemma.'},
+  law:{foia:'FOIA covers federal agency records.', eea:'The EEA protects company trade secrets. Card numbers are customer payment data covered by PCI DSS.', copyright:'Copyright has nothing to do with exposed card numbers.'}},
+ {cls:{legal:'Not mainly a legal issue: no law was broken by plugging in a USB drive. The question is whether a company policy can be enforced fairly.'},
+  law:{cfaa:'The CFAA covers access without permission. Kim used a work PC she was allowed to use.', sox:'SOX covers financial reporting.', ecpa:'ECPA covers the privacy of communications. This is about enforcing an internal policy.'}},
+ {cls:{ethical:'Not an ethical issue: GDPR gives a clear legal right and a deadline.', policy:'Not mainly a policy issue: the law creates the obligation. Internal procedures only help you meet it.'},
+  law:{foia:'FOIA covers federal agency records.', fipa:'FIPA is Florida’s breach-notification law. This is a request to delete data, not a breach.', ecpa:'ECPA covers the privacy of communications. It doesn’t give anyone a right to have their data erased.'}},
+ {cls:{legal:'Not mainly a legal issue: accepting a vendor gift isn’t automatically a crime. It is a conflict of interest under ethics codes and company policy.'},
+  law:{cfaa:'The CFAA covers computer access without permission.', foia:'FOIA covers federal agency records.', export:'Export law covers sending technology abroad.'}},
+ {cls:{policy:'Not mainly a policy issue: even with no company policy, scanning or guessing passwords on someone else’s system without permission is a crime (CFAA) and unethical.'},
+  law:{ecpa:'ECPA covers intercepting communications. Trying passwords on a login page is unauthorized access, which is the CFAA.', copyright:'Copyright has nothing to do with probing a website.', sox:'SOX covers financial reporting.'}}
+];
+
+/* Ordering questions: why each item sits in its position (same order as items, 1 = first) */
+const orderWhy = {
+ 'rollout|be': ['Policy first: it states the rule and why, so the technical changes have authority and staff know what is coming.',
+   'Networks next: the VPN and Wi-Fi are the outer layer everyone passes through.',
+   'Systems third: the scanning stations’ operating systems sit inside the network.',
+   'Applications last: the ordering app is the most specific layer and depends on the layers above it.'],
+ 'rollout|wbs': ['Approval and budget first: without them nothing can be bought or scheduled.',
+   'Buy the keys next: they take time to arrive and the pilot needs them.',
+   'Pilot with IT and one shift to find problems on a small group before everyone is affected.',
+   'Train supervisors after the pilot, so the training reflects what the pilot taught you.',
+   'Roll out one shift per week so the help desk isn’t overwhelmed and problems stay small.',
+   'Review and close last: measure the results and record lessons learned.'],
+ 'supply|ir': ['Stop builds first so the bad package can’t spread to more systems.',
+   'Pin the last known-good version so new builds stop pulling in the bad one.',
+   'Find everywhere it went with the SBOM and build logs. You can’t clean what you can’t find.',
+   'Rotate secrets: malicious packages often steal tokens, so assume they were stolen.',
+   'Rebuild from a clean environment so nothing infected is carried forward.',
+   'Report and document once the facts are in (the CISO was already told early).'],
+ 'maint|rank': ['Fix first: attackers are already using it, anyone on the internet can reach it, and it runs the whole network. One break-in exposes everything.',
+   'Fix second: also exploited right now, and it hands attackers remote control of PCs. Only the network core outranks it.',
+   'Third: exploited and reachable, but it is only a test project. Shut it off or patch it fast; losing it hurts little.',
+   'Fourth: a normal monthly patch. It matters, but nobody is known to be exploiting it yet.',
+   'Fifth: attackers would already need to be inside the network, but a default password makes it easy once they are.',
+   'Last: medium severity, inside the network, and not business-critical. It still gets fixed on the normal schedule.']
+};
 </script><script>
 {
 'use strict';
@@ -1443,7 +1511,7 @@ function openDesk() {
   const t = tickets[i], d = run.drafts[i] ?? {};
   const lawOrder = order(t.lawOptions.length, i + 3), actOrder = order(t.actions.length, i + 11);
   const contactIds = Object.keys(contacts);
-  const hintBtn = k => `<button type="button" class="hint" data-hint="${k}">Show answer</button><p class="hint-out" id="hint-${k}" hidden></p>`;
+  const hintBtn = k => `<button type="button" class="hint" data-hint="${k}">Show answer</button><div class="hint-out" id="hint-${k}" hidden></div>`;
   show(`<div class="no-print"><div class="case-heading"><button class="text-link" id="back">All labs</button>
     <p class="eyebrow">Module 6 · Lab 1 · Ticket ${i + 1} of ${tickets.length}</p><h1>${esc(t.subject)}</h1>
     <progress value="${i}" max="${tickets.length}" aria-label="Tickets done"></progress></div>
@@ -1475,13 +1543,7 @@ function openDesk() {
   const count = () => { const n = words(f.elements.reply.value); wc.textContent = `${n} words · minimum ${MIN_REPLY}${n >= MIN_REPLY ? ' ✓' : ''}`; };
   count();
   const hints = new Set(d.hints || []);
-  const answerText = {
-    classify: () => 'Answer: ' + t.classify.map(k => classes.find(c => c[0] === k)[1].split(' (')[0]).join(' + '),
-    law: () => 'Answer: ' + binder[t.law][0],
-    action: () => 'Answer: ' + t.actions[t.action][0],
-    escalate: () => 'Answer: ' + contacts[t.escalate][0] + ' (' + contacts[t.escalate][1] + ')'
-  };
-  const reveal = k => { const o = workspace.querySelector('#hint-' + k); o.textContent = answerText[k]() + '.'; o.hidden = false; };
+  const reveal = k => { const o = workspace.querySelector('#hint-' + k); o.innerHTML = deskExplain(i, k, {law:lawOrder, action:actOrder}); o.hidden = false; };
   hints.forEach(reveal);
   f.addEventListener('click', e => {
     const b = e.target.closest('[data-hint]'); if (!b) return;
@@ -1513,6 +1575,24 @@ function openDesk() {
   };
 }
 
+/* Compliance Desk "Show answer": the answer, why it is right, and why every other choice is wrong */
+const clsName = k => classes.find(c => c[0] === k)[1].split(' (')[0];
+function deskOthers(t, i, k, shown) {
+  const n = deskNot[i] || {cls:{}, law:{}};
+  if (k === 'classify') return classes.filter(([c]) => !t.classify.includes(c)).map(([c, l]) => `<li><b>${esc(l.split(' (')[0])}</b> — ${esc(n.cls[c] || 'It doesn’t describe the main issue in this ticket.')}</li>`);
+  if (k === 'law') return (shown?.law ? shown.law.map(j => t.lawOptions[j]) : t.lawOptions).filter(id => id !== t.law).map(id => `<li><b>${esc(binder[id][0])}</b> — ${esc(n.law[id] || binder[id][1])}</li>`);
+  if (k === 'action') return (shown?.action || [...t.actions.keys()]).filter(j => j !== t.action).map(j => `<li><b>${esc(t.actions[j][0])}</b> — ${esc(t.actions[j][1])}</li>`);
+  return Object.keys(contacts).filter(id => id !== t.escalate).map(id => `<li><b>${esc(contacts[id][0])}</b> <span class="muted">· ${esc(contacts[id][1])}</span> — handles ${esc(contacts[id][2].charAt(0).toLowerCase() + contacts[id][2].slice(1))}</li>`);
+}
+function deskExplain(i, k, shown) {
+  const t = tickets[i];
+  const [ans, why, head] = k === 'classify' ? [t.classify.map(clsName).join(' + '), t.classifyWhy, 'Why the other issue types don’t fit']
+    : k === 'law' ? [binder[t.law][0], t.lawWhy, 'Why the other laws don’t fit']
+    : k === 'action' ? [t.actions[t.action][0], t.actionWhy, 'Why the other actions are wrong (what would happen)']
+    : [contacts[t.escalate][0] + ' (' + contacts[t.escalate][1] + ')', t.escalateWhy, `Why not the others: each one handles something this ticket doesn’t need`];
+  return `<p class="ex-h">✔ Correct answer: ${esc(ans)}</p><p><b>Why:</b> ${esc(why)}</p>${k === 'law' ? `<p class="small muted">${esc(binder[t.law][0])} covers: ${esc(binder[t.law][1])}</p>` : ''}${(o => o.length ? `<p class="ex-h">${head}</p><ul class="ex-list">${o.join('')}</ul>` : `<p class="small muted">All three types apply here, so there is no wrong one to leave out.</p>`)(deskOthers(t, i, k, shown))}`;
+}
+
 function feedback(i) {
   const run = state.runs.desk, t = tickets[i], a = run.answers[i];
   const mark = ok => ok ? '<span class="ok">✓ Correct</span>' : '<span class="no">✗ Not quite</span>';
@@ -1528,19 +1608,19 @@ function feedback(i) {
           ${!a.correct.classify ? `<div class="coach"><p>${[
             ...t.classify.filter(k => !a.classify.includes(k)).map(k => `<b>You missed:</b> ${classes.find(c => c[0] === k)[1]}.`),
             ...a.classify.filter(k => !t.classify.includes(k)).map(k => `<b>Doesn’t apply here:</b> ${classes.find(c => c[0] === k)[1].split(' (')[0]}.`)].join(' ')}</p></div>` : ''}
-          <p>${esc(t.classifyWhy)}</p></div>
+          <p>${esc(t.classifyWhy)}</p><details class="example"><summary>Full explanation: why each other choice is wrong</summary>${deskExplain(i, 'classify')}</details></div>
         <div class="fb"><h3>2. Law, code or policy ${mark(a.correct.law)}${hinted('law')}</h3>
           <p><b>You chose:</b> ${esc(binder[a.law][0])}</p>
-          ${a.law !== t.law ? `<div class="coach"><p><b>Why that’s not the best choice:</b> ${esc(binder[a.law][0])} covers this: ${esc(binder[a.law][1])} That doesn’t fit this ticket as well as the correct answer.</p></div>` : ''}
-          <p><b>Correct answer:</b> ${esc(binder[t.law][0])}</p><p>${esc(t.lawWhy)}</p></div>
+          ${a.law !== t.law ? `<div class="coach"><p><b>Why that’s not the best choice:</b> ${esc((deskNot[i]?.law || {})[a.law] || binder[a.law][1])}</p></div>` : ''}
+          <p><b>Correct answer:</b> ${esc(binder[t.law][0])}</p><p>${esc(t.lawWhy)}</p><details class="example"><summary>Full explanation: why each other choice is wrong</summary>${deskExplain(i, 'law')}</details></div>
         <div class="fb"><h3>3. Your action ${mark(a.correct.action)}${hinted('action')}</h3>
           <p><b>You chose:</b> ${esc(t.actions[a.action][0])}</p>
           <div class="coach"><p class="eyebrow">What happened</p><p>${esc(t.actions[a.action][1])}</p></div>
-          ${a.action !== t.action ? `<p><b>Best action:</b> ${esc(t.actions[t.action][0])}</p>` : ''}<p>${esc(t.actionWhy)}</p></div>
+          ${a.action !== t.action ? `<p><b>Best action:</b> ${esc(t.actions[t.action][0])}</p>` : ''}<p>${esc(t.actionWhy)}</p><details class="example"><summary>Full explanation: why each other choice is wrong</summary>${deskExplain(i, 'action')}</details></div>
         <div class="fb"><h3>4. Who you sent it to ${mark(a.correct.escalate)}${hinted('escalate')}</h3>
           <p><b>You chose:</b> ${esc(contacts[a.escalate][0])}</p>
           ${a.escalate !== t.escalate ? `<div class="coach"><p>${esc(contacts[a.escalate][3])}</p></div><p><b>Correct:</b> ${esc(contacts[t.escalate][0])} (${esc(contacts[t.escalate][1])})</p>` : ''}
-          <p>${esc(t.escalateWhy)}</p></div>
+          <p>${esc(t.escalateWhy)}</p><details class="example"><summary>Full explanation: why each other choice is wrong</summary>${deskExplain(i, 'escalate')}</details></div>
         <div class="fb"><h3>5. Your reply</h3>${para(a.reply)}
           <details class="example"><summary>Compare with an example reply</summary><p>${esc(t.example)}</p></details>
           <p class="muted small">Your instructor grades replies.</p></div>
@@ -1638,6 +1718,18 @@ const labMax = def => def.steps.reduce((s, st) => s + stepMax(st), 0);
 const gridKey = (q, r, c) => `${q.id}-${r}-${c}`;
 const labScore = (def, run) => run.answers.reduce((s, a) => s + stepPts(a), 0);
 
+/* Full explanation shown by "Show answer": the answer, why it is right, and why every other choice is wrong */
+function otherWrong(q, idxs) {
+  return `<p class="ex-h">Why the other choices are wrong</p><ul class="ex-list">${idxs.filter(j => j !== q.answer).map(j => `<li><b>${esc(q.options[j][0].replace(/[.:]$/, ''))}</b> — ${esc(q.options[j][1] || 'Not the best choice here.')}</li>`).join('')}</ul>`;
+}
+function explainQ(def, q, i, shown) {
+  if (q.type === 'order') { const r = orderWhy[def.id + '|' + q.id] || [];
+    return `<p class="ex-h">✔ Correct order, and why each step goes there</p><ol class="ex-list">${q.items.map((x, n) => `<li><b>${esc(x)}</b>${r[n] ? ` — ${esc(r[n])}` : ''}</li>`).join('')}</ol>${q.why ? `<p><b>The big idea:</b> ${esc(q.why)}</p>` : ''}<p class="muted small">Any other order breaks at least one of these reasons.</p>`; }
+  if (q.type === 'grid') return `<p class="ex-h">✔ Correct answers, and why</p><ul class="ex-list">${q.rows.map((r, ri) => `<li><b>${esc(r)}</b> → ${q.cols.filter((c, ci) => q.answer[ri][ci]).map(esc).join(', ') || 'none'}${q.rowWhy?.[ri] ? `. ${esc(q.rowWhy[ri])}` : ''}</li>`).join('')}</ul>${q.why ? `<p><b>The big idea:</b> ${esc(q.why)}</p>` : ''}<p class="muted small">Any box not listed for a role is wrong because it gives more (or different) access than that job needs.</p>`;
+  const idxs = shown || [...q.options.keys()];
+  return `<p class="ex-h">✔ Correct answer: ${esc(q.options[q.answer][0])}</p>${q.why ? `<p><b>Why:</b> ${esc(q.why)}</p>` : ''}${otherWrong(q, idxs)}`;
+}
+
 function labHead(def, extra) {
   return `<div class="case-heading"><button class="text-link" id="back">All labs</button><p class="eyebrow">Module ${def.module} · Lab ${def.lab}${extra ? ' · ' + extra : ''}</p>`;
 }
@@ -1685,18 +1777,18 @@ function openStep(id) {
   const st = def.steps[i], d = run.drafts[i] ?? {}, hints = new Set(d.hints || []);
   const qHtml = (q, k) => q.type === 'order'
     ? `<fieldset><legend>${esc(q.prompt)}</legend><ol class="order-q">${order(q.items.length, i * 13 + k + 2).map(j => `<li><select name="${ordKey(q, j)}" aria-label="Position for: ${esc(q.items[j])}"><option value="">#</option>${q.items.map((x, n) => `<option value="${n + 1}" ${String(d[ordKey(q, j)]) === String(n + 1) ? 'selected' : ''}>${n + 1}</option>`).join('')}</select><span>${esc(q.items[j])}</span></li>`).join('')}</ol>
-        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><p class="hint-out" id="hint-${q.id}" hidden></p></fieldset>`
+        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><div class="hint-out" id="hint-${q.id}" hidden></div></fieldset>`
     : q.type === 'grid'
     ? `<fieldset><legend>${esc(q.prompt)}</legend><div class="scroll"><table class="grid-q"><thead><tr><th>Role</th>${q.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
         ${q.rows.map((r, ri) => `<tr><th>${esc(r)}</th>${q.cols.map((c, ci) => `<td><input type="checkbox" name="${gridKey(q, ri, ci)}" aria-label="${esc(r)}: ${esc(c)}" ${d[gridKey(q, ri, ci)] ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><p class="hint-out" id="hint-${q.id}" hidden></p></fieldset>`
+        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><div class="hint-out" id="hint-${q.id}" hidden></div></fieldset>`
     : q.type === 'text'
     ? `<label class="field" for="q-${q.id}"><span>${esc(q.prompt)}</span><small>At least ${q.min} words.</small>
         <textarea id="q-${q.id}" name="${q.id}" maxlength="8000">${esc(d[q.id])}</textarea></label>
         ${q.example ? `<details class="example"><summary>Show an example answer</summary><p>${esc(q.example)}</p><p class="muted small">Write your own version in your own words.</p></details>` : ''}
         <p class="word-count" data-wc="${q.id}"></p>`
     : `<fieldset><legend>${esc(q.prompt)}</legend>${optOrder(q, i, k).map(j => `<label class="choice"><input type="radio" name="${q.id}" value="${j}" ${d[q.id] === String(j) ? 'checked' : ''}> ${esc(q.options[j][0])}</label>`).join('')}
-        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><p class="hint-out" id="hint-${q.id}" hidden></p></fieldset>`;
+        <button type="button" class="hint" data-hint="${q.id}">Show answer</button><div class="hint-out" id="hint-${q.id}" hidden></div></fieldset>`;
   show(`<div class="no-print">${labHead(def, `Step ${i + 1} of ${def.steps.length}`)}<h1>${esc(st.title)}</h1>
     <progress value="${i}" max="${def.steps.length}" aria-label="Steps done"></progress></div>
     <div class="layout"><div class="work">
@@ -1707,8 +1799,7 @@ function openStep(id) {
   workspace.querySelector('#back').onclick = home;
   const f = workspace.querySelector('#sf');
   const reveal = qid => { const q = st.questions.find(x => x.id === qid), o = workspace.querySelector('#hint-' + qid);
-    o.textContent = q.type === 'order' ? 'Answer: ' + q.items.map((x, n) => (n + 1) + '. ' + x).join('  ') : q.type === 'grid' ? 'Answer: ' + q.rows.map((r, ri) => r + ': ' + (q.cols.filter((c, ci) => q.answer[ri][ci]).join(', ') || 'none')).join(' · ') + '.'
-      : 'Answer: ' + q.options[q.answer][0] + '.'; o.hidden = false; };
+    o.innerHTML = explainQ(def, q, i, q.type === 'single' ? optOrder(q, i, st.questions.indexOf(q)) : null); o.hidden = false; };
   hints.forEach(reveal);
   const counts = () => st.questions.filter(q => q.type === 'text').forEach(q => {
     const n = words(f.elements[q.id].value); workspace.querySelector(`[data-wc="${q.id}"]`).textContent = `${n} words · minimum ${q.min}${n >= q.min ? ' ✓' : ''}`; });
@@ -1750,7 +1841,7 @@ function stepFeedback(id, i) {
     ${n ? `<p class="score-line">You earned <b>${stepPts(a)} of ${n}</b> point${n === 1 ? '' : 's'} on this step.</p>` : ''}</div>
     <div class="layout"><div class="work"><section class="panel activity result">
       ${st.questions.map(q => q.type === 'order' ? `<div class="fb"><h3>${esc(q.prompt)}: ${a.correct[q.id]} of ${q.items.length} in the right place${a.hints.includes(q.id) ? ' <span class="muted small">(you used Show answer)</span>' : ''}</h3>
-          <table class="grid-q order-res"><thead><tr><th>Correct order</th><th>Step</th><th>You put it at</th></tr></thead><tbody>${q.items.map((x, j) => `<tr><td>${j + 1}</td><td style="text-align:left">${esc(x)}</td><td class="${a.values[q.id][j] === j + 1 ? '' : 'miss'}">${a.values[q.id][j]} ${a.values[q.id][j] === j + 1 ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td></tr>`).join('')}</tbody></table><p>${esc(q.why)}</p></div>`
+          <table class="grid-q order-res"><thead><tr><th>Correct order</th><th>Step</th><th>You put it at</th></tr></thead><tbody>${q.items.map((x, j) => `<tr><td>${j + 1}</td><td style="text-align:left">${esc(x)}</td><td class="${a.values[q.id][j] === j + 1 ? '' : 'miss'}">${a.values[q.id][j]} ${a.values[q.id][j] === j + 1 ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td></tr>`).join('')}</tbody></table>${explainQ(def, q, i)}</div>`
         : q.type === 'grid' ? `<div class="fb"><h3>${esc(q.prompt)}: ${a.correct[q.id]} of ${q.rows.length} correct${a.hints.includes(q.id) ? ' <span class="muted small">(you used Show answer)</span>' : ''}</h3>
           <div class="scroll"><table class="grid-q result-grid"><thead><tr><th>Role</th>${q.cols.map(c => `<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>
           ${q.rows.map((r, ri) => { const ok = a.values[q.id][ri].every((x, ci) => x === q.answer[ri][ci]); return `<tr><th>${esc(r)}</th>${q.cols.map((c, ci) => { const mine = a.values[q.id][ri][ci], right = q.answer[ri][ci];
@@ -1763,7 +1854,7 @@ function stepFeedback(id, i) {
           <p><b>You chose:</b> ${esc(q.options[a.values[q.id]][0])}</p>
           ${q.options[a.values[q.id]][1] && a.values[q.id] !== q.answer ? `<div class="coach"><p><b>Why that’s not the best choice:</b> ${esc(q.options[a.values[q.id]][1])}</p></div>` : ''}
           ${a.values[q.id] !== q.answer ? `<p><b>Correct answer:</b> ${esc(q.options[q.answer][0])}</p>` : ''}
-          ${q.why ? `<p>${esc(q.why)}</p>` : ''}</div>`).join('')}
+          ${q.why ? `<p><b>Why:</b> ${esc(q.why)}</p>` : ''}<details class="example"><summary>Why each of the other choices is wrong</summary>${otherWrong(q, [...q.options.keys()])}</details></div>`).join('')}
       <button class="btn" id="next">${i + 1 < def.steps.length ? 'Next step →' : 'Finish and open my report →'}</button>
     </section></div>${labAside(def, i)}</div></div>`);
   workspace.querySelector('#back').onclick = home;
@@ -1807,7 +1898,7 @@ function keyShell(title, sub, body) {
   document.body.classList.add('printing');
   document.title = title + ' - Answer Key';
   show(`<div class="no-print report-actions"><div class="actions"><button class="btn" id="print">Print / Save as PDF</button><button class="text-link" id="back">All labs</button></div>
-    <p class="muted">The full answer key for this lab: every correct answer, why it’s correct, and example answers for the writing.</p></div>
+    <p class="muted">The full answer key for this lab: every correct answer, why it’s correct, why each other choice is wrong, and example answers for the writing.</p></div>
     <article class="report key-page"><header class="report-header"><div class="report-banner">${CONFIG.institution ? `<p class="inst">${esc(CONFIG.institution)}</p>` : ''}<p class="rcourse">${esc(CONFIG.course)}</p><p class="series">Hands-on simulation lab</p></div>
       <div class="report-title"><p class="kicker">${esc(sub)}</p><h1>Answer Key</h1><p class="rcase">${esc(title)}</p></div></header>${body}</article>`);
   workspace.querySelector('#back').onclick = home;
@@ -1817,10 +1908,7 @@ const ans = (label, text, why) => `<p class="ak"><b>${label}</b> ${esc(text)}</p
 
 function deskKey() {
   const body = tickets.map((t, i) => `<section class="audit-entry"><h3>Ticket ${i + 1}: ${esc(t.subject)}</h3><p class="small muted">${t.time} · ${esc(t.channel)} · ${esc(t.from)}</p>
-    ${ans('1. Kind of issue:', t.classify.map(k => classes.find(c => c[0] === k)[1].split(' (')[0]).join(' + '), t.classifyWhy)}
-    ${ans('2. Law, code or policy:', binder[t.law][0], t.lawWhy)}
-    ${ans('3. Best action:', t.actions[t.action][0], t.actionWhy)}
-    ${ans('4. Send to:', contacts[t.escalate][0] + (t.escalate === 'self' ? '' : ' (' + contacts[t.escalate][1] + ')'), t.escalateWhy)}
+    ${[['classify','1. Kind of issue'],['law','2. Law, code or policy'],['action','3. Best action'],['escalate','4. Who to send it to']].map(([q, l]) => `<p class="ak"><b>${l}</b></p><div class="key-ex">${deskExplain(i, q)}</div>`).join('')}
     <p class="ak"><b>5. Example reply to ${esc(t.replyTo)}:</b></p>${para(t.example)}</section>`).join('')
     + `<h2>End-of-day memo: example</h2>${para(memoExample)}`;
   keyShell('Compliance Desk: Your First Day', 'Module 6 · Lab 1', body);
@@ -1831,8 +1919,7 @@ function labKey(id) {
   const body = def.steps.map((st, i) => {
     const head = st.part !== last ? `<h2>${esc(def.parts[st.part] || '')}</h2>` : ''; last = st.part;
     return head + `<section class="audit-entry"><h3>${i + 1}. ${esc(st.title)}</h3>${st.questions.map(q => {
-      if (q.type === 'single') return ans(esc(q.prompt) + (/[?.”"]$/.test(q.prompt) ? '' : ':'), q.options[q.answer][0], q.why);
-      if (q.type === 'order') return `<p class="ak"><b>${esc(q.prompt)}</b></p><ol class="small">${q.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="small muted">${esc(q.why)}</p>`;
+      if (q.type === 'single' || q.type === 'order') return `<p class="ak"><b>${esc(q.prompt)}</b></p><div class="key-ex">${explainQ(def, q, i)}</div>`;
       if (q.type === 'grid') return `<p class="ak"><b>${esc(q.prompt)}</b></p><div class="scroll"><table class="rt wide"><thead><tr><th></th><th>Answer</th><th>Why</th></tr></thead><tbody>${q.rows.map((r, ri) => `<tr><td>${esc(r)}</td><td>${q.cols.filter((c, ci) => q.answer[ri][ci]).map(esc).join(', ') || 'None'}</td><td>${esc(q.rowWhy[ri])}</td></tr>`).join('')}</tbody></table></div><p class="small muted">${esc(q.why)}</p>`;
       return `<p class="ak"><b>${esc(q.prompt)} (example answer):</b></p>${para(q.example || '')}`;
     }).join('')}</section>`;
