@@ -132,6 +132,9 @@ details.ref p{margin-top:6px;font-size:.93rem;color:var(--muted)}.tip{background
 .grid-q{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem;margin:6px 0 10px}.grid-q th,.grid-q td{border:1px solid var(--border);padding:8px;text-align:center;vertical-align:middle}
 .grid-q thead th{background:var(--raised);font-size:.84rem;font-weight:700}.grid-q tbody th{text-align:left;background:var(--shell)}
 .grid-q input[type=checkbox]{transform:scale(1.35)}.grid-q td.miss{background:#fbebeb}.grid-q .why-row td{text-align:left;color:var(--muted);font-size:.88rem;background:var(--shell)}
+.review-link{all:unset;display:contents;cursor:pointer}.queue li.done{cursor:pointer}.queue li.done:hover{background:#eef2fb}.queue li.done:hover span:last-child{text-decoration:underline}
+.review-link:focus-visible span{outline:2px solid var(--brand)}.review-mini{font-size:.82rem;margin-left:8px;font-weight:600}
+.review-banner{background:#eef2fb;border:1px solid #c9d4ef;border-radius:6px;padding:8px 12px;margin:8px 0}
 .queue li.part-h{display:block;color:var(--brand);font-weight:750;font-size:.82rem;margin-top:8px;padding:2px 6px}
 @media(max-width:860px){.intro{grid-template-columns:1fr}}
 @media(max-width:760px){.bar,main{padding-inline:16px}main{padding-block:24px 40px}.layout{grid-template-columns:1fr}.activity{padding:16px}}
@@ -1387,6 +1390,14 @@ const MIN_REPLY = 25, MIN_MEMO = 80;
 const skills = [['classify','Spotting the issue'], ['law','Knowing the law'], ['action','Choosing the action'], ['escalate','Escalating correctly']];
 
 const workspace = document.querySelector('#workspace');
+workspace.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-review]'); if (!b) return;
+  const [lab, n] = b.dataset.review.split(':'); const i = Number(n);
+  document.body.classList.remove('printing');
+  if (lab === 'desk') { if (state.runs.desk?.answers[i]) feedback(i, true); }
+  else if (state.runs[lab]?.answers[i]) stepFeedback(lab, i, true);
+  window.scrollTo(0, 0);
+});
 const status = document.querySelector('#save-status');
 const menu = document.querySelector('#workspace-menu');
 const notifications = document.querySelector('#notifications');
@@ -1490,7 +1501,8 @@ function aside(current) {
     <section class="panel"><h2>Ticket queue</h2><ol class="queue">${tickets.map((t, i) => {
       const a = run?.answers[i];
       const cls = i === current ? 'current' : a ? 'done' : '';
-      return `<li class="${cls}"><span class="qtime">${t.time}</span><span>${esc(t.subject)}${a ? ` <b class="pts">${pts(a)}/4</b>` : ''}</span></li>`;
+      const inner = `<span class="qtime">${t.time}</span><span>${esc(t.subject)}${a ? ` <b class="pts">${pts(a)}/4</b>` : ''}</span>`;
+      return `<li class="${cls}">${a ? `<button type="button" class="review-link" data-review="desk:${i}" title="Review this ticket">${inner}</button>` : inner}</li>`;
     }).join('')}</ol></section>
     <section class="panel"><h2 id="binder-h">Reference binder</h2><p class="muted small">Laws, codes and policies. Click one to read it.</p>
       ${Object.entries(binder).map(([id, [name, text, tip]]) => `<details class="ref"><summary>${esc(name)}</summary><p>${esc(text)}</p><p class="tip"><b>On the job:</b> ${esc(tip)}</p></details>`).join('')}</section>
@@ -1593,12 +1605,13 @@ function deskExplain(i, k, shown) {
   return `<p class="ex-h">✔ Correct answer: ${esc(ans)}</p><p><b>Why:</b> ${esc(why)}</p>${k === 'law' ? `<p class="small muted">${esc(binder[t.law][0])} covers: ${esc(binder[t.law][1])}</p>` : ''}${(o => o.length ? `<p class="ex-h">${head}</p><ul class="ex-list">${o.join('')}</ul>` : `<p class="small muted">All three types apply here, so there is no wrong one to leave out.</p>`)(deskOthers(t, i, k, shown))}`;
 }
 
-function feedback(i) {
+function feedback(i, review) {
   const run = state.runs.desk, t = tickets[i], a = run.answers[i];
   const mark = ok => ok ? '<span class="ok">✓ Correct</span>' : '<span class="no">✗ Not quite</span>';
   const hinted = k => a.hints.includes(k) ? ' <span class="muted small">(you used Show answer)</span>' : '';
   show(`<div class="no-print"><div class="case-heading"><button class="text-link" id="back">All labs</button>
     <p class="eyebrow">Module 6 · Lab 1 · Ticket ${i + 1} of ${tickets.length} · Results</p><h1>${esc(t.subject)}</h1>
+    ${review ? `<p class="review-banner">You’re reviewing a ticket you already submitted. Your answers are locked, but you can reread everything and open every explanation.</p>` : ''}
     <p class="score-line">You earned <b>${pts(a)} of 4</b> points on this ticket.</p></div>
     <div class="layout"><div class="work">
       <section class="panel activity result">
@@ -1624,11 +1637,11 @@ function feedback(i) {
         <div class="fb"><h3>5. Your reply</h3>${para(a.reply)}
           <details class="example"><summary>Compare with an example reply</summary><p>${esc(t.example)}</p></details>
           <p class="muted small">Your instructor grades replies.</p></div>
-        <button class="btn" id="next">${i + 1 < tickets.length ? 'Next ticket →' : 'Finish shift: write your end-of-day memo →'}</button>
+        <button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < tickets.length ? 'Next ticket →' : 'Finish shift: write your end-of-day memo →'}</button>
       </section></div>${aside(i)}</div></div>`);
   workspace.querySelector('#back').onclick = home;
   workspace.querySelector('#next').onclick = openDesk;
-  notify(`Ticket ${i + 1} submitted · ${pts(a)}/4`);
+  if (!review) notify(`Ticket ${i + 1} submitted · ${pts(a)}/4`);
 }
 
 function memo() {
@@ -1676,7 +1689,7 @@ function report() {
         <div><dt>Auto-graded score</dt><dd><b>${total} / ${max}</b> (${Math.round(total / max * 100)}%)</dd></div></dl></header>
     <h2>Score by skill</h2><table class="rt"><thead><tr><th>Skill</th><th>Correct</th></tr></thead><tbody>
       ${bySkill.map(([l, n]) => `<tr><td>${l}</td><td>${n} / ${tickets.length}</td></tr>`).join('')}</tbody></table>
-    <h2>Tickets</h2>${run.answers.map((a, i) => { const t = tickets[i]; return `<section class="audit-entry"><h3>${i + 1}. ${esc(t.subject)} <span class="muted">· ${pts(a)}/4</span></h3>
+    <h2>Tickets</h2>${run.answers.map((a, i) => { const t = tickets[i]; return `<section class="audit-entry"><h3>${i + 1}. ${esc(t.subject)} <span class="muted">· ${pts(a)}/4</span> <button type="button" class="text-link no-print review-mini" data-review="desk:${i}">Review</button></h3>
       <p class="small">${t.time} · ${esc(t.channel)} · ${esc(t.from)}</p>
       <p class="small"><b>Issue:</b> ${a.classify.join(', ')} ${a.correct.classify ? '✓' : '✗'} · <b>Law:</b> ${esc(binder[a.law][0])} ${a.correct.law ? '✓' : '✗'}<br>
       <b>Action:</b> ${esc(t.actions[a.action][0])} ${a.correct.action ? '✓' : '✗'}<br><b>Sent to:</b> ${esc(contacts[a.escalate][0])} ${a.correct.escalate ? '✓' : '✗'}</p>
@@ -1740,7 +1753,8 @@ function labAside(def, current) {
       const a = run?.answers[i], head = st.part !== lastPart ? `<li class="part-h">${def.parts[st.part] || st.part}</li>` : '';
       lastPart = st.part;
       const n = autoQs(st).length;
-      return head + `<li class="${i === current ? 'current' : a ? 'done' : ''}"><span class="qtime">${i + 1}</span><span>${esc((t => t[0].toUpperCase() + t.slice(1))(st.title.replace(/^[^:]+: /, '')))}${a && n ? ` <b class="pts">${stepPts(a)}/${n}</b>` : a ? ' ✓' : ''}</span></li>`;
+      const inner = `<span class="qtime">${i + 1}</span><span>${esc((t => t[0].toUpperCase() + t.slice(1))(st.title.replace(/^[^:]+: /, '')))}${a && n ? ` <b class="pts">${stepPts(a)}/${n}</b>` : a ? ' ✓' : ''}</span>`;
+      return head + `<li class="${i === current ? 'current' : a ? 'done' : ''}">${a ? `<button type="button" class="review-link" data-review="${def.id}:${i}" title="Review this step">${inner}</button>` : inner}</li>`;
     }).join('')}</ol></section>
     ${glossaryPanel(textOf(def))}${def.aside.map(([h, items]) => `<section class="panel"><h2>${h}</h2><ul class="terms">${items.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}
   </aside>`;
@@ -1834,11 +1848,11 @@ function openStep(id) {
   };
 }
 
-function stepFeedback(id, i) {
+function stepFeedback(id, i, review) {
   const def = labDefs[id], run = state.runs[id], st = def.steps[i], a = run.answers[i], n = autoQs(st).length;
   const mark = ok => ok ? '<span class="ok">✓ Correct</span>' : '<span class="no">✗ Not quite</span>';
   show(`<div class="no-print">${labHead(def, `Step ${i + 1} of ${def.steps.length} · Results`)}<h1>${esc(st.title)}</h1>
-    ${n ? `<p class="score-line">You earned <b>${stepPts(a)} of ${n}</b> point${n === 1 ? '' : 's'} on this step.</p>` : ''}</div>
+    ${review ? `<p class="review-banner">You’re reviewing a step you already submitted. Your answers are locked, but you can reread everything and open every explanation.</p>` : ''}${n ? `<p class="score-line">You earned <b>${stepPts(a)} of ${n}</b> point${n === 1 ? '' : 's'} on this step.</p>` : ''}</div>
     <div class="layout"><div class="work"><section class="panel activity result">
       ${st.questions.map(q => q.type === 'order' ? `<div class="fb"><h3>${esc(q.prompt)}: ${a.correct[q.id]} of ${q.items.length} in the right place${a.hints.includes(q.id) ? ' <span class="muted small">(you used Show answer)</span>' : ''}</h3>
           <table class="grid-q order-res"><thead><tr><th>Correct order</th><th>Step</th><th>You put it at</th></tr></thead><tbody>${q.items.map((x, j) => `<tr><td>${j + 1}</td><td style="text-align:left">${esc(x)}</td><td class="${a.values[q.id][j] === j + 1 ? '' : 'miss'}">${a.values[q.id][j]} ${a.values[q.id][j] === j + 1 ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td></tr>`).join('')}</tbody></table>${explainQ(def, q, i)}</div>`
@@ -1855,11 +1869,11 @@ function stepFeedback(id, i) {
           ${q.options[a.values[q.id]][1] && a.values[q.id] !== q.answer ? `<div class="coach"><p><b>Why that’s not the best choice:</b> ${esc(q.options[a.values[q.id]][1])}</p></div>` : ''}
           ${a.values[q.id] !== q.answer ? `<p><b>Correct answer:</b> ${esc(q.options[q.answer][0])}</p>` : ''}
           ${q.why ? `<p><b>Why:</b> ${esc(q.why)}</p>` : ''}<details class="example"><summary>Why each of the other choices is wrong</summary>${otherWrong(q, [...q.options.keys()])}</details></div>`).join('')}
-      <button class="btn" id="next">${i + 1 < def.steps.length ? 'Next step →' : 'Finish and open my report →'}</button>
+      <button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < def.steps.length ? 'Next step →' : 'Finish and open my report →'}</button>
     </section></div>${labAside(def, i)}</div></div>`);
   workspace.querySelector('#back').onclick = home;
   workspace.querySelector('#next').onclick = () => openStep(id);
-  notify(n ? `Step ${i + 1} submitted · ${stepPts(a)}/${n}` : 'Saved');
+  if (!review) notify(n ? `Step ${i + 1} submitted · ${stepPts(a)}/${n}` : 'Saved');
 }
 
 function labReport(id) {
@@ -1881,7 +1895,7 @@ function labReport(id) {
         <div><dt>Role</dt><dd>${esc(def.role)}</dd></div><div><dt>Started</dt><dd>${date(run.started)}</dd></div><div><dt>Completed</dt><dd>${date(run.completed)}</dd></div>
         <div><dt>Auto-graded score</dt><dd><b>${total} / ${max}</b> (${Math.round(total / max * 100)}%)</dd></div></dl></header>
     <h2>Score by part</h2><table class="rt"><thead><tr><th>Part</th><th>Correct</th></tr></thead><tbody>${parts.map(([l, g, m]) => `<tr><td>${l}</td><td>${g} / ${m}</td></tr>`).join('')}</tbody></table>
-    <h2>Answers</h2>${def.steps.map((st, i) => { const a = run.answers[i]; return `<section class="audit-entry"><h3>${i + 1}. ${esc(st.title)}${autoQs(st).length ? ` <span class="muted">· ${stepPts(a)}/${autoQs(st).length}</span>` : ''}</h3>
+    <h2>Answers</h2>${def.steps.map((st, i) => { const a = run.answers[i]; return `<section class="audit-entry"><h3>${i + 1}. ${esc(st.title)}${autoQs(st).length ? ` <span class="muted">· ${stepPts(a)}/${autoQs(st).length}</span>` : ''} <button type="button" class="text-link no-print review-mini" data-review="${id}:${i}">Review</button></h3>
       ${st.questions.map(q => q.type === 'order' ? `<p class="small">${esc(q.prompt)}: <b>${a.correct[q.id]} of ${q.items.length} in the right place</b></p>${a.correct[q.id] < q.items.length ? `<p class="small key">✎ <b>Correct order:</b> ${q.items.map((x, n) => (n + 1) + '. ' + esc(x)).join(' → ')}</p>` : ''}` : q.type === 'grid' ? `<p class="small">${esc(q.prompt)}: <b>${a.correct[q.id]} of ${q.rows.length} correct</b></p>${a.correct[q.id] < q.rows.length ? `<p class="small key">✎ <b>Correct answers:</b> ${q.rows.map((r, ri) => esc(r) + ': ' + (q.cols.filter((c, ci) => q.answer[ri][ci]).map(esc).join(', ') || 'none')).join(' · ')}</p>` : ''}` : q.type === 'text' ? `<p class="small"><b>${esc(q.prompt)}</b></p>${para(a.values[q.id])}`
         : `<p class="small">${esc(q.prompt.replace(/^\d\.\s*/, ''))}${/[?.”"]$/.test(q.prompt) ? ' →' : ':'} <b>${esc(q.options[a.values[q.id]][0])}</b> ${a.correct[q.id] ? '✓' : '✗'}</p>${a.correct[q.id] ? '' : `<p class="small key">✎ <b>Correct answer:</b> ${esc(q.options[q.answer][0])}. ${esc(q.why || '')}</p>`}`).join('')}</section>`; }).join('')}
     <section class="grade"><h2>Instructor assessment</h2>
