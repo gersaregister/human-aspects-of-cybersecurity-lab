@@ -132,8 +132,11 @@ details.ref p{margin-top:6px;font-size:.93rem;color:var(--muted)}.tip{background
 .grid-q{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem;margin:6px 0 10px}.grid-q th,.grid-q td{border:1px solid var(--border);padding:8px;text-align:center;vertical-align:middle}
 .grid-q thead th{background:var(--raised);font-size:.84rem;font-weight:700}.grid-q tbody th{text-align:left;background:var(--shell)}
 .grid-q input[type=checkbox]{transform:scale(1.35)}.grid-q td.miss{background:#fbebeb}.grid-q .why-row td{text-align:left;color:var(--muted);font-size:.88rem;background:var(--shell)}
-.review-link{all:unset;display:contents;cursor:pointer}.queue li.done{cursor:pointer}.queue li.done:hover{background:#eef2fb}.queue li.done:hover span:last-child{text-decoration:underline}
+.review-link{all:unset;display:contents;cursor:pointer}.queue li.done{color:var(--brand);border:1px solid #d9e1f5;background:#f7f9fe;margin:1px 0}
+.queue li.done .rev-tag{grid-column:2;justify-self:start;font-size:.75rem;font-weight:700;color:#fff;background:var(--brand);border-radius:999px;padding:1px 8px;margin-top:2px}
+.queue li.current .rev-tag{display:none}.queue-tip{font-size:.82rem;color:var(--brand);background:#eef2fb;border-radius:6px;padding:6px 8px;margin:4px 0 8px}.queue li.done{cursor:pointer}.queue li.done:hover{background:#eef2fb}.queue li.done:hover span:last-child{text-decoration:underline}
 .review-link:focus-visible span{outline:2px solid var(--brand)}.review-mini{font-size:.82rem;margin-left:8px;font-weight:600}
+.btn.secondary{background:#fff;color:var(--brand);border:1px solid var(--brand)}.btn.secondary:hover{background:#eef2fb}
 .review-banner{background:#eef2fb;border:1px solid #c9d4ef;border-radius:6px;padding:8px 12px;margin:8px 0}
 .queue li.part-h{display:block;color:var(--brand);font-weight:750;font-size:.82rem;margin-top:8px;padding:2px 6px}
 @media(max-width:860px){.intro{grid-template-columns:1fr}}
@@ -1421,7 +1424,9 @@ try {
 } catch { status.textContent = 'This browser cannot save progress. Keep this tab open until you print your report.'; }
 function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)); status.textContent = ''; } catch { status.textContent = 'Progress could not be saved. Keep this tab open.'; } }
 function notify(m) { const p = document.createElement('p'); p.className = 'toast'; p.textContent = m; notifications.append(p); if (notifications.children.length > 3) notifications.firstElementChild.remove(); setTimeout(() => p.remove(), 3600); }
-function show(html) { menu.open = false; workspace.innerHTML = html; const h = workspace.querySelector('h1'); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0); }
+function show(html) { menu.open = false; workspace.innerHTML = html; const h = workspace.querySelector('h1'); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0); navRecord(); }
+/* Previous / next buttons on a review page, moving only between items already submitted */
+const reviewNav = (lab, i, done, word) => `${i > 0 ? `<button type="button" class="btn secondary" data-review="${lab}:${i - 1}">← Previous ${word}</button>` : ''}${i + 1 < done ? `<button type="button" class="btn secondary" data-review="${lab}:${i + 1}">Next submitted ${word} →</button>` : ''}`;
 
 /* ---------- Home ---------- */
 function home() {
@@ -1498,11 +1503,11 @@ function startDesk() {
 function aside(current) {
   const run = state.runs.desk;
   return `<aside>
-    <section class="panel"><h2>Ticket queue</h2><ol class="queue">${tickets.map((t, i) => {
+    <section class="panel"><h2>Ticket queue</h2>${run?.answers.length ? `<p class="queue-tip">✓ Click any submitted ticket to look at your answers again.</p>` : ""}<ol class="queue">${tickets.map((t, i) => {
       const a = run?.answers[i];
       const cls = i === current ? 'current' : a ? 'done' : '';
       const inner = `<span class="qtime">${t.time}</span><span>${esc(t.subject)}${a ? ` <b class="pts">${pts(a)}/4</b>` : ''}</span>`;
-      return `<li class="${cls}">${a ? `<button type="button" class="review-link" data-review="desk:${i}" title="Review this ticket">${inner}</button>` : inner}</li>`;
+      return `<li class="${cls}">${a ? `<button type="button" class="review-link" data-review="desk:${i}" title="Review this ticket">${inner}<span class="rev-tag">Review ›</span></button>` : inner}</li>`;
     }).join('')}</ol></section>
     <section class="panel"><h2 id="binder-h">Reference binder</h2><p class="muted small">Laws, codes and policies. Click one to read it.</p>
       ${Object.entries(binder).map(([id, [name, text, tip]]) => `<details class="ref"><summary>${esc(name)}</summary><p>${esc(text)}</p><p class="tip"><b>On the job:</b> ${esc(tip)}</p></details>`).join('')}</section>
@@ -1521,6 +1526,7 @@ function openDesk() {
   const i = run.answers.length;
   if (i >= tickets.length) { memo(); return; }
   const t = tickets[i], d = run.drafts[i] ?? {};
+  navRoute = ['deskTicket', [i]];
   const lawOrder = order(t.lawOptions.length, i + 3), actOrder = order(t.actions.length, i + 11);
   const contactIds = Object.keys(contacts);
   const hintBtn = k => `<button type="button" class="hint" data-hint="${k}">Show answer</button><div class="hint-out" id="hint-${k}" hidden></div>`;
@@ -1637,7 +1643,7 @@ function feedback(i, review) {
         <div class="fb"><h3>5. Your reply</h3>${para(a.reply)}
           <details class="example"><summary>Compare with an example reply</summary><p>${esc(t.example)}</p></details>
           <p class="muted small">Your instructor grades replies.</p></div>
-        <button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < tickets.length ? 'Next ticket →' : 'Finish shift: write your end-of-day memo →'}</button>
+        ${review ? reviewNav('desk', i, run.answers.length, 'ticket') : ''}<button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < tickets.length ? 'Next ticket →' : 'Finish shift: write your end-of-day memo →'}</button>
       </section></div>${aside(i)}</div></div>`);
   workspace.querySelector('#back').onclick = home;
   workspace.querySelector('#next').onclick = openDesk;
@@ -1749,12 +1755,12 @@ function labHead(def, extra) {
 function labAside(def, current) {
   const run = state.runs[def.id];
   let lastPart = '';
-  return `<aside><section class="panel"><h2>Your progress</h2><ol class="queue steps-list">${def.steps.map((st, i) => {
+  return `<aside><section class="panel"><h2>Your progress</h2>${run?.answers.length ? `<p class="queue-tip">✓ Click any submitted step to look at your answers again.</p>` : ""}<ol class="queue steps-list">${def.steps.map((st, i) => {
       const a = run?.answers[i], head = st.part !== lastPart ? `<li class="part-h">${def.parts[st.part] || st.part}</li>` : '';
       lastPart = st.part;
       const n = autoQs(st).length;
       const inner = `<span class="qtime">${i + 1}</span><span>${esc((t => t[0].toUpperCase() + t.slice(1))(st.title.replace(/^[^:]+: /, '')))}${a && n ? ` <b class="pts">${stepPts(a)}/${n}</b>` : a ? ' ✓' : ''}</span>`;
-      return head + `<li class="${i === current ? 'current' : a ? 'done' : ''}">${a ? `<button type="button" class="review-link" data-review="${def.id}:${i}" title="Review this step">${inner}</button>` : inner}</li>`;
+      return head + `<li class="${i === current ? 'current' : a ? 'done' : ''}">${a ? `<button type="button" class="review-link" data-review="${def.id}:${i}" title="Review this step">${inner}<span class="rev-tag">Review ›</span></button>` : inner}</li>`;
     }).join('')}</ol></section>
     ${glossaryPanel(textOf(def))}${def.aside.map(([h, items]) => `<section class="panel"><h2>${h}</h2><ul class="terms">${items.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}
   </aside>`;
@@ -1789,6 +1795,7 @@ function openStep(id) {
   const i = run.answers.length;
   if (i >= def.steps.length) { run.completed = new Date().toISOString(); save(); labReport(id); return; }
   const st = def.steps[i], d = run.drafts[i] ?? {}, hints = new Set(d.hints || []);
+  navRoute = ['labStep', [id, i]];
   const qHtml = (q, k) => q.type === 'order'
     ? `<fieldset><legend>${esc(q.prompt)}</legend><ol class="order-q">${order(q.items.length, i * 13 + k + 2).map(j => `<li><select name="${ordKey(q, j)}" aria-label="Position for: ${esc(q.items[j])}"><option value="">#</option>${q.items.map((x, n) => `<option value="${n + 1}" ${String(d[ordKey(q, j)]) === String(n + 1) ? 'selected' : ''}>${n + 1}</option>`).join('')}</select><span>${esc(q.items[j])}</span></li>`).join('')}</ol>
         <button type="button" class="hint" data-hint="${q.id}">Show answer</button><div class="hint-out" id="hint-${q.id}" hidden></div></fieldset>`
@@ -1869,7 +1876,7 @@ function stepFeedback(id, i, review) {
           ${q.options[a.values[q.id]][1] && a.values[q.id] !== q.answer ? `<div class="coach"><p><b>Why that’s not the best choice:</b> ${esc(q.options[a.values[q.id]][1])}</p></div>` : ''}
           ${a.values[q.id] !== q.answer ? `<p><b>Correct answer:</b> ${esc(q.options[q.answer][0])}</p>` : ''}
           ${q.why ? `<p><b>Why:</b> ${esc(q.why)}</p>` : ''}<details class="example"><summary>Why each of the other choices is wrong</summary>${otherWrong(q, [...q.options.keys()])}</details></div>`).join('')}
-      <button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < def.steps.length ? 'Next step →' : 'Finish and open my report →'}</button>
+      ${review ? reviewNav(id, i, run.answers.length, 'step') : ''}<button class="btn" id="next">${review ? (run.completed ? 'Back to my report →' : 'Back to where I left off →') : i + 1 < def.steps.length ? 'Next step →' : 'Finish and open my report →'}</button>
     </section></div>${labAside(def, i)}</div></div>`);
   workspace.querySelector('#back').onclick = home;
   workspace.querySelector('#next').onclick = () => openStep(id);
@@ -1948,7 +1955,49 @@ menu.addEventListener('toggle', () => { if (menu.open) studentInput.value = stat
 studentInput.addEventListener('input', () => { state.student = studentInput.value; save(); });
 document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
-home();
+/* ---------- Browser Back / Forward: every screen gets its own history entry ---------- */
+let navRoute = null, navRestoring = false, navStarted = false;
+function navRecord() {
+  if (!navRoute || navRestoring) return;
+  const k = JSON.stringify(navRoute);
+  if (!navStarted) { history.replaceState({k, r: navRoute}, ''); navStarted = true; }
+  else if (history.state?.k !== k) {
+    const p = history.state?.r, r = navRoute;
+    /* a form and its own results page share one history entry, so Back skips straight to the previous submitted item */
+    const same = p && ((p[0] === 'deskTicket' && r[0] === 'feedback' && p[1][0] === r[1][0])
+      || (p[0] === 'labStep' && r[0] === 'stepFeedback' && p[1][0] === r[1][0] && p[1][1] === r[1][1])
+      || (p[0] === 'memo' && r[0] === 'report'));
+    history[same ? 'replaceState' : 'pushState']({k, r}, '');
+  }
+}
+const navTable = {};
+const navWrap = (name, fn) => (navTable[name] = fn, (...args) => { navRoute = [name, args.map(x => ['string', 'number', 'boolean'].includes(typeof x) ? x : null)]; return fn(...args); });
+home = navWrap('home', home); startDesk = navWrap('startDesk', startDesk); openDesk = navWrap('openDesk', openDesk);
+feedback = navWrap('feedback', feedback); memo = navWrap('memo', memo); report = navWrap('report', report);
+startLab = navWrap('startLab', startLab); openStep = navWrap('openStep', openStep); stepFeedback = navWrap('stepFeedback', stepFeedback);
+labReport = navWrap('labReport', labReport); openKey = navWrap('openKey', openKey);
+function navRestore(r) {
+  navRestoring = true;
+  try {
+    document.body.classList.remove('printing');
+    if (!r) home();
+    else {
+      const [name, args] = r;
+      if (name === 'deskTicket') { if (state.runs.desk?.answers[args[0]]) feedback(args[0], true); else if (state.runs.desk) openDesk(); else home(); }
+      else if (name === 'labStep') { if (state.runs[args[0]]?.answers[args[1]]) stepFeedback(args[0], args[1], true); else if (state.runs[args[0]]) openStep(args[0]); else home(); }
+      else if ((name === 'startDesk' && state.runs.desk) || (name === 'startLab' && state.runs[args[0]])) home();
+      else if (name === 'memo' && state.runs.desk?.completed) report();
+      else if (name === 'feedback') { if (state.runs.desk?.answers[args[0]]) feedback(args[0], true); else openDesk(); }
+      else if (name === 'stepFeedback') { if (state.runs[args[0]]?.answers[args[1]]) stepFeedback(args[0], args[1], true); else openStep(args[0]); }
+      else if (['openDesk', 'memo', 'report'].includes(name) && !state.runs.desk) home();
+      else if (['openStep', 'labReport'].includes(name) && !state.runs[args[0]]) home();
+      else ({home, startDesk, openDesk, feedback, memo, report, startLab, openStep, stepFeedback, labReport, openKey})[name](...args);
+    }
+  } finally { navRoute = history.state?.r || navRoute; navRestoring = false; }
+}
+window.addEventListener('popstate', ev => navRestore(ev.state?.r));
+
+if (history.state?.r) { navStarted = true; navRestore(history.state.r); } else home();
 
 }
 </script></body></html>
